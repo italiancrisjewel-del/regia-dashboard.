@@ -621,6 +621,34 @@
     .tk-p { color: var(--waiting); background: var(--waiting-bg); }
     .tk-n { color: var(--idle); background: var(--idle-bg); border: 1px dashed var(--ink-faint); }
     .perf-tabs { margin-top: 4px; }
+    /* ---------- Identità condivisa Regia/Fiuto (stile approvato 26/11) ---------- */
+    :root { --font: "IBM Plex Sans", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --display: var(--font); --radius: 12px; }
+    html[data-theme="dark"] {
+      --bg: #101216; --bg-elev: #171a20; --bg-muted: #1d2128; --bg-soft: #14171c;
+      --ink: #e8eaee; --ink-soft: #a3a9b4; --ink-faint: #858c98;
+      --line: #2a2f38; --line-strong: #363c47;
+      --accent: #8b95ff; --accent-dim: rgba(139,149,255,.12); --accent-ink: #101216;
+      --working: #5fd29b; --working-bg: rgba(47,165,111,.14);
+      --live: #5fd29b; --live-bg: rgba(47,165,111,.14);
+      --waiting: #f0b84a; --waiting-bg: rgba(217,151,26,.15);
+      --warn: #f0b84a; --warn-bg: rgba(217,151,26,.15);
+      --error: #ff8a8e; --error-bg: rgba(229,72,77,.15);
+      --off: #ff8a8e; --off-bg: rgba(229,72,77,.15);
+      --done: #a3a9b4; --done-bg: rgba(163,169,180,.12);
+      --idle: #858c98; --idle-bg: rgba(133,140,152,.12);
+      --shadow: none;
+    }
+    html, body { font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+    .card, .gate-card { border: 1px solid var(--line); box-shadow: none; border-radius: var(--radius); }
+    @media (max-width: 560px) {
+      body { font-size: 14px; }
+      #conn-pill, #conn-last, #conn-detail, #local-note, #requests .req-head, .req-item .tag, .req-item .when,
+      .card-h h2, .card-h .meta, .period-tag, .live-tag, .status-label, .meta-line, .progress .lab, .flag,
+      .done-item .when, .routine-item .when, .log-row .s, .perf-legend, .q, .perf-sort, .perf-h3,
+      .perf-kpi .k, .perf-kpi .s, .ptable th, .ptable .sub, .perf-note, .perf-notes, .ptable td[data-l]::before, .tk { font-size: 13px; }
+      .card-h h2, .status-label, .perf-kpi .k { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .card { padding-left: 14px; padding-right: 14px; }
+    }
   </style>
 </head>
 <body>
@@ -898,9 +926,7 @@
     function initTheme() {
       var saved = storeGet(LS_THEME);
       if (saved === "light" || saved === "dark") { applyTheme(saved); return; }
-      var prefersLight = false;
-      try { prefersLight = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches; } catch (e) {}
-      applyTheme(prefersLight ? "light" : "dark");
+      applyTheme("dark"); // identità approvata: Regia parte su fondo grafite; il pulsante tema resta
     }
     el.themeBtn.addEventListener("click", function () { applyTheme(dark ? "light" : "dark"); });
 
