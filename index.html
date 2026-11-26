@@ -963,7 +963,7 @@
     /* ---------- Prestazioni e consumi (dati periodici, non live) ---------- */
     var LS_PERF = "regia.dashboard.perf.v1:";
     var PERF_MAX_RUNS = 4000;
-    var perf = { summary: null, trend: null, runs: Object.create(null), tok: { summary: null, runs: Object.create(null) } };
+    var perf = { summary: null, trend: null, runs: Object.create(null), tok: { summary: null, runs: Object.create(null) }, giri: null };
     var perfView = { level: "overview", bot: null, run: null, sort: "quota", limit: 60, runTab: "ops", tokType: "tot" };
     var PERF_AREAS = ["monitoraggio", "aggiornamento dashboard", "sviluppo", "delega", "coordinamento"];  // stesso ordine di AREAS in collect.py
     var TOK_TYPES = [["tot", "Totale", -1], ["pr", "Input nuovi", 4], ["cp", "Input in cache", 5], ["cw", "Scrittura cache", 6], ["co", "Output", 7]];
@@ -987,7 +987,7 @@
     var Q_SHORT = { M: "mis.", D: "der.", S: "stima", N: "n/d" };
 
     function perfLoad() {
-      perf = { summary: null, trend: null, runs: Object.create(null), tok: { summary: null, runs: Object.create(null) } };
+      perf = { summary: null, trend: null, runs: Object.create(null), tok: { summary: null, runs: Object.create(null) }, giri: null };
       var raw = storeGet(LS_PERF + topic);
       if (!raw) return;
       try {
@@ -995,6 +995,7 @@
         if (d && typeof d === "object") {
           perf.summary = d.summary || null;
           perf.trend = d.trend || null;
+          perf.giri = d.giri || null;
           if (d.runs && typeof d.runs === "object") {
             Object.keys(d.runs).forEach(function (k) { perf.runs[k] = d.runs[k]; });
           }
@@ -1016,7 +1017,7 @@
         tids.sort(function (a, b) { return (perf.tok.runs[a].t || 0) - (perf.tok.runs[b].t || 0); });
         tids.slice(0, tids.length - PERF_MAX_RUNS).forEach(function (k) { delete perf.tok.runs[k]; });
       }
-      storeSet(LS_PERF + topic, JSON.stringify({ summary: perf.summary, trend: perf.trend, runs: perf.runs, tok: perf.tok }));
+      storeSet(LS_PERF + topic, JSON.stringify({ summary: perf.summary, trend: perf.trend, runs: perf.runs, tok: perf.tok, giri: perf.giri }));
     }
     function perfIngest(payload) {
       if (!payload || typeof payload !== "object") return false;
@@ -1027,6 +1028,10 @@
       }
       if (payload.type === "perf_trend") {
         if (!perf.trend || parseTs(perf.trend.ts, 0) <= ts) perf.trend = payload;
+        return true;
+      }
+      if (payload.type === "perf_giri" && Array.isArray(payload.giri)) {
+        if (!perf.giri || parseTs(perf.giri.ts, 0) <= ts) perf.giri = payload;
         return true;
       }
       if (payload.type === "perf_runs" && Array.isArray(payload.runs)) {
@@ -1286,6 +1291,7 @@
       root.appendChild(note);
 
       renderTokOverview(root);
+      renderGiriVintage(root);
 
       var grid = elmt("div", "perf-grid");
       var left = elmt("div"), right = elmt("div");
@@ -1504,6 +1510,32 @@
       root.appendChild(tokImportLabel(ts));
     }
     function opCost(o) { return Math.max(o[5] || 0, o[6] || 0); }
+
+    function renderGiriVintage(root) {
+      var g = perf.giri;
+      var h = elmt("div", "perf-h3"); text(h, "Giri Vintage di Fiuto · riassunto per giro"); root.appendChild(h);
+      if (!g || !Array.isArray(g.giri) || !g.giri.length) {
+        var p0 = elmt("p", "faint"); text(p0, "Nessun giro ancora arrivato."); root.appendChild(p0); return;
+      }
+      function nv(v, suffix) { return v == null ? "n/d" : (typeof v === "number" ? fmtNum(v, v % 1 ? 1 : 0) : String(v)) + (suffix || ""); }
+      var trs = g.giri.slice().reverse().map(function (r) {
+        var tr = elmt("tr");
+        var c0 = td("Data"); text(c0, String(r[0] || "")); tr.appendChild(c0);
+        var c1 = td("Giro"); text(c1, String(r[1] || "")); tr.appendChild(c1);
+        var c2 = td("Esito"); text(c2, String(r[2] || "")); tr.appendChild(c2);
+        tr.appendChild(cellNum(td("Durata", "num"), r[3] == null ? "n/d" : nv(r[3], " min"), r[3] == null ? "N" : "M"));
+        tr.appendChild(cellNum(td("Fonti lette", "num"), nv(r[4]), "M"));
+        tr.appendChild(cellNum(td("Fonti fallite", "num"), nv(r[5]), "M"));
+        var qd = (r[6] == null || r[7] == null) ? "n/d" : nv(r[6], "%") + " → " + nv(r[7], "%");
+        tr.appendChild(cellNum(td("Quota prima → dopo", "num"), qd, qd === "n/d" ? "N" : "M"));
+        tr.appendChild(cellNum(td("Occasioni", "num"), nv(r[8]), r[8] == null ? "N" : "M"));
+        return tr;
+      });
+      root.appendChild(perfTable(["Data", "Giro", "Esito", "Durata", "Fonti lette", "Fonti fallite", "Quota prima → dopo", "Occasioni"], trs, [0, 0, 0, 1, 1, 1, 1, 1]));
+      var nt = elmt("p", "perf-note");
+      text(nt, "Solo il riassunto di ogni giro, dal registro dei giri: nessun lotto, prezzo o dato personale. La quota è la percentuale settimanale condivisa, non attribuibile a un solo bot.");
+      root.appendChild(nt);
+    }
 
     function renderPerfBot(root, name) {
       var b = botRows().filter(function (x) { return x.name === name; })[0];
